@@ -13,6 +13,11 @@ slim image, copies the environment and `app/`, creates user `app` (uid 10001) an
 **Compose (IM2).** `api` builds the Dockerfile and waits until `db` is healthy (`pg_isready`). Passwords come from `.env`, never from git.
 Profile `quality` adds `sonarqube` (pinned 26.12 Community Build) and `sonar-db`; named volumes keep data, extensions and logs when containers are removed.
 
+**Highest image-scan finding (IM2).** The first Trivy scan (run 49743053821) found 9 HIGH, 0 CRITICAL, all in Debian packages of
+the base image, all with a fixed version. The worst: glibc CVE-2026-136270 (privilege escalation through the `OUTPUT_CHARSET`
+variable in AT_SECURE programs). Handled by `apt-get upgrade` in the runtime stage; the next scan passed. Saved in
+`docs/sqa/evidence/trivy-run-49743053821-before.txt`.
+
 **SonarQube (IM3).** Profile "Threadline way" = copy of Sonar way (which cannot be edited) + S1192 (repeated strings → duplication, QO6)
 + S1542 (snake_case names, our convention). Gate: coverage < 80 → QO6/M9; duplicated lines > 3 % → M11; maintainability worse than A →
 M10; reliability and security worse than A, any blocker or high issue → QO4/QO6. New code = previous version (local instance).
