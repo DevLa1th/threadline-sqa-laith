@@ -1,0 +1,36 @@
+@startuml D12-seq-cancel
+' Figure 5 - Sequence diagram: cancel an order (UC6, FR6, BR6)
+!include _style2.iuml
+actor Customer as U
+participant "CMP-WEB" as W
+participant "CMP-API" as A
+participant "CMP-ORDER" as O
+participant "CMP-REPO" as R
+U -> W ++ : cancel order, confirm
+W -> A ++ : POST /orders/{number}/cancel
+ref over W, R : Check access (Figure 2), role Customer. On 401 or 403 the request ends here.
+A -> O ++ : cancel(user, number)
+O -> R : beginTransaction()
+O -> R ++ : lockOrder(number)
+R --> O -- : order, or none
+alt no such order, or it belongs to another customer
+  O -> R : rollback()
+  O --> A : not found
+  A --> W : 404
+  W --> U : "Order not found"
+else own order, status PAID or PACKED
+  O -> R : lockVariants(lines)
+  O -> O : addStatus(CANCELLED),\nmarkRefunded()
+  O -> R : saveOrder(order)
+  O -> R : restoreStock(lines)
+  O -> R : commit()
+  O --> A : order
+  A --> W : 200
+  W --> U : order is CANCELLED
+else else
+  O -> R : rollback()
+  O --> A -- : refused
+  A --> W -- : 409
+  W --> U -- : "This order can no\nlonger be cancelled"
+end
+@enduml

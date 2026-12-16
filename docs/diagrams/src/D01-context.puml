@@ -1,0 +1,25 @@
+@startuml D01-context
+' Figure 1 — System context diagram, drawn with UML actors and components. Realises: Doc 01 §2.1; actors of §6.1.
+' The gateway is drawn as a component here (it is a system the shop talks to) and as an actor in Figure 2 (its role in a use case).
+!include _style.iuml
+!include _project.iuml
+left to right direction
+
+actor "Guest" as guest
+actor "Customer" as customer
+actor "Admin" as admin
+
+component "$SHOP_NAME\nonline clothing shop" as sys <<system>>
+component "Payment Gateway\n(simulated in this project)" as pg <<external system>>
+
+guest -- sys : register,\nfind products
+customer -- sys : log in, find products, cart,\ncheckout, track and cancel orders
+admin -- sys : log in, products, stock,\norder status
+sys -- pg : payment request /\napproved or declined
+
+note bottom of sys
+  Boundary of this analysis. Users work through
+  a web browser. No card data crosses the
+  boundary (BR7, DC6).
+end note
+@enduml

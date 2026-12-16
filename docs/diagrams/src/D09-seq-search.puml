@@ -1,0 +1,35 @@
+@startuml D09-seq-search
+' Figure 3 - Sequence diagram: find products (UC3, FR3, NFR1)
+!include _style2.iuml
+actor Shopper as U
+participant "CMP-WEB" as W
+participant "CMP-API" as A
+participant "CMP-CATALOG" as C
+participant "CMP-REPO" as R
+participant "PostgreSQL" as D
+U -> W ++ : enter words, filters
+W -> A ++ : GET /products?...
+A -> C ++ : search(criteria)
+C -> R ++ : findActiveProducts(criteria)
+R -> R : v = catalogueVersion()
+opt no result stored under (criteria, v)
+  R -> D ++ : SELECT (indexed)
+  D --> R -- : rows
+  R -> R : store result under (criteria, v)
+end
+R --> C -- : products
+C --> A -- : products
+A --> W -- : 200, products
+W --> U -- : list, or\n"No products found"
+U -> W ++ : open a product
+W -> A ++ : GET /products/{id}
+A -> C ++ : getProduct(id)
+C -> R ++ : findActiveProduct(id)
+R -> D ++ : SELECT (never stored)
+D --> R -- : rows
+R --> C -- : product with variants
+C -> C : stockStatus(variant)
+C --> A -- : product, stock status
+A --> W -- : 200, product
+W --> U -- : product page
+@enduml

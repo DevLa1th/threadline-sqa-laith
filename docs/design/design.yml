@@ -1,0 +1,207 @@
+# Single source for SAD Document 02: stakeholders, concerns, viewpoints, components, decisions, screens.
+# The tables of docs/sad/02-design.md, the ADR files and the component links in trace.yml are generated from it.
+# Multi-value cells are written in the order they should be read.
+
+stakeholders:
+  - {id: SH1, name: "Shoppers", interest: "Find clothes quickly, pay the right amount, know where the order is."}
+  - {id: SH2, name: "Shop admin", interest: "Keep products, stock and orders correct without needing a developer."}
+  - {id: SH3, name: "Shop owner", interest: "No wrong totals, no double-sold items, no legal trouble, no running cost."}
+  - {id: SH4, name: "Development team", interest: "Build, test and change the system in one semester."}
+  - {id: SH5, name: "Course instructor", interest: "Check that the design meets the requirements."}
+
+concerns:
+  - {id: CN1, text: "Is finding products fast enough?", stakeholders: [SH1], requirements: [NFR1], views: [composition, interaction], decisions: [AD5]}
+  - {id: CN2, text: "Are totals right, is the last item sold once?", stakeholders: [SH1, SH3], requirements: [NFR2, NFR3], views: [interaction], decisions: [AD1, AD4]}
+  - {id: CN3, text: "Are passwords and admin pages safe?", stakeholders: [SH1, SH2, SH3], requirements: [NFR4, NFR5], views: [composition, interaction], decisions: [AD6]}
+  - {id: CN4, text: "Can everyone use the shop, on any device?", stakeholders: [SH1], requirements: [NFR6, NFR7], views: [interface], decisions: [AD9]}
+  - {id: CN5, text: "Do orders follow only the allowed statuses?", stakeholders: [SH1, SH2], requirements: [FR6, FR8], views: [state], decisions: [AD8]}
+  - {id: CN6, text: "Can we change one part on its own?", stakeholders: [SH4, SH5], requirements: [NFR8, DC7], views: [composition, dependency], decisions: [AD1, AD2, AD3]}
+  - {id: CN7, text: "Does it start with one command, for free?", stakeholders: [SH3, SH4, SH5], requirements: [DC4, DC5], views: [composition], decisions: [AD1, AD5]}
+  - {id: CN8, text: "Can the simulator be replaced later?", stakeholders: [SH3, SH4], requirements: [DC6], views: [composition, dependency], decisions: [AD7]}
+
+viewpoints:
+  - {id: composition, name: Composition, section: "§4.1, 4.2, 4.4", model: "UML component diagram, responsibility table"}
+  - {id: dependency, name: Dependency, section: "§4.3", model: "Dependency rules between the layers"}
+  - {id: interaction, name: Interaction, section: "§5", model: "UML sequence diagrams"}
+  - {id: state, name: State dynamics, section: "§6", model: "UML state machine diagram"}
+  - {id: interface, name: Interface, section: "§7", model: "Screen table, navigation diagram, wireframes"}
+
+components:
+  - id: CMP-WEB
+    name: Web App
+    layer: Presentation
+    does: "Shows the screens of §7 and calls the REST API."
+    not: "Decide prices, stock or permissions."
+    reqs: [FR1, FR2, FR3, FR4, FR5, FR6, FR7, FR8, NFR6, NFR7]
+  - id: CMP-API
+    name: REST API
+    layer: API
+    does: "Checks format, session and role, then calls one service."
+    not: "Contain business rules."
+    reqs: [FR1, FR2, FR3, FR4, FR5, FR6, FR7, FR8, NFR5]
+  - id: CMP-AUTH
+    name: Accounts
+    layer: Service
+    does: "Registers and logs in users, hashes passwords (Argon2id), checks sessions and roles."
+    not: "Know about products or orders."
+    reqs: [FR1, FR2, NFR4, NFR5]
+  - id: CMP-CATALOG
+    name: Catalogue
+    layer: Service
+    does: "Searches and shows active products; saves products, variants and stock for the admin."
+    not: "Change stock because of an order."
+    reqs: [FR3, FR7, NFR1]
+  - id: CMP-CART
+    name: Cart
+    layer: Service
+    does: "Adds, changes and removes lines (BR3), shows the subtotal."
+    not: "Reserve stock."
+    reqs: [FR4]
+  - id: CMP-CHECKOUT
+    name: Checkout
+    layer: Service
+    does: "Runs BR5 as one transaction."
+    not: "Talk to a payment provider directly."
+    reqs: [FR5, NFR3]
+  - id: CMP-ORDER
+    name: Orders
+    layer: Service
+    does: "Places orders, enforces BR6, lowers and restores stock."
+    not: "Take payments."
+    reqs: [FR5, FR6, FR8, NFR3]
+  - id: CMP-PRICING
+    name: Pricing
+    layer: Domain
+    does: "Calculates all amounts in whole cents (BR1, BR2)."
+    not: "Read or write data."
+    reqs: [FR4, FR5, NFR2]
+  - id: CMP-PAYMENT
+    name: Payment
+    layer: Adapter
+    does: "Simulates the payment gateway (BR7)."
+    not: "Accept, send or store card data."
+    reqs: [FR5]
+  - id: CMP-REPO
+    name: Data Access
+    layer: Data
+    does: "Loads and saves domain classes, runs transactions and locks, caches search results."
+    not: "Contain business rules."
+    reqs: [NFR1, NFR3]
+
+decisions:
+  - id: AD1
+    title: Layered modular monolith behind a client–server split
+    concerns: [CN2, CN6, CN7]
+    context: "Checkout changes cart, stock, payment and order together, and two people build the system."
+    decision: "One Python back end, divided into the components of §4.2, serving a separate browser app."
+    rejected:
+      - ["Microservices", "checkout would need a transaction across several databases"]
+      - ["Serverless", "does not start on our own machines with one command (DC4)"]
+      - ["Event-driven", "stock would be correct only after a delay (NFR3)"]
+    consequences: "One deployment, one transaction. But the parts cannot be scaled separately."
+  - id: AD2
+    title: Single-page app with a REST API
+    concerns: [CN6]
+    context: "DC1 asks for Python and DC2 for React; we want to work on both sides at the same time."
+    decision: "React runs in the browser and gets JSON from the Python API."
+    rejected:
+      - ["Python page templates", "do not meet DC2"]
+      - ["Next.js", "adds a second server; its main gain, search-engine ranking, is not a requirement"]
+    consequences: "Both sides are tested separately. But the first page load is heavier."
+  - id: AD3
+    title: Data access only through repositories
+    concerns: [CN6]
+    context: "NFR8 asks for 80 % line coverage; rules mixed with SQL can be tested only with a database."
+    decision: "Services use IRepositories; only CMP-REPO contains SQL."
+    rejected:
+      - ["SQL inside the services", "every rule test would need PostgreSQL"]
+      - ["Classes that save themselves", "ties the domain classes to the database"]
+    consequences: "Rules are tested without a database. But locks and queries still need tests on PostgreSQL."
+  - id: AD4
+    title: Checkout in one transaction, stock locked before payment
+    concerns: [CN2]
+    context: "NFR3: of 10 customers after the last unit, 9 must be refused before payment."
+    decision: "Lock, check, request the payment, create the order and lower the stock, all in one transaction."
+    rejected:
+      - ["Check the stock only when saving", "the 9 others would be refused after paying"]
+      - ["Reserve stock with an expiry time", "needs a clean-up job; worth it only for slow payments"]
+    consequences: "One place to read and test. But buyers of one variant wait for each other, and if saving failed after the approval, a customer would have paid without an order. Harmless with a simulator; a real provider would need reservations."
+  - id: AD5
+    title: Indexes plus an in-process search cache
+    concerns: [CN1, CN7]
+    context: "NFR1: 95 % of searches within 2 s with 1,000 products and 20 users."
+    decision: "PostgreSQL indexes and a small cache in the API process. Each result is stored under the catalogue version; every saved product raises the version."
+    rejected:
+      - ["Redis", "one more container, while we have one API process"]
+      - ["A search engine", "too heavy for 1,000 products"]
+    consequences: "No extra server. But it works only with one API process. Not measured yet: if indexes alone meet NFR1, we remove the cache."
+  - id: AD6
+    title: Server-side sessions in an HttpOnly cookie
+    concerns: [CN3]
+    context: "Every protected request must show who the user is and which role they have (NFR5)."
+    decision: "The cookie holds a random token; the database holds its hash. The role is read on every request, and admin routes refuse by default."
+    rejected:
+      - ["JWT in browser storage", "scripts can read it, and an old role stays valid until it expires"]
+      - ["Login through an external provider", "FR1 asks for our own accounts"]
+    consequences: "A changed role counts at once. But each protected request reads the database once. Document 01 asks for no log out, so a session ends after eight hours."
+  - id: AD7
+    title: Payment behind an interface
+    concerns: [CN8]
+    context: "Real payments are forbidden (DC6), but the owner may want a provider later."
+    decision: "CMP-CHECKOUT knows only IPaymentGateway; the simulator implements it."
+    rejected:
+      - ["Call the simulator directly", "a later provider would change the checkout code"]
+      - ["A real provider's test mode", "needs a card form, against DC6"]
+    consequences: "Tests can force 'approve' and 'decline'. But it is not a free swap: a real provider needs a refund call and a change to AD4."
+  - id: AD8
+    title: Order status rules in one place
+    concerns: [CN5]
+    context: "The customer (cancel) and the admin (next step) both change the status, limited by BR6."
+    decision: "Only the Order class changes the status, following Figure 6."
+    rejected:
+      - ["Checks in each API route", "the same rule in two places drifts apart"]
+      - ["Database triggers", "hidden from the Python tests"]
+    consequences: "Each transition is tested once. But every status change must go through CMP-ORDER."
+  - id: AD9
+    title: Ready-made accessible components, one responsive layout
+    concerns: [CN4]
+    context: "NFR6 asks for no serious accessibility errors, NFR7 for widths from 360 to 1920 pixels."
+    decision: "Controls come from shadcn/ui (DC2); pages are laid out for 360 pixels first; axe-core checks the customer pages."
+    rejected:
+      - ["Our own controls", "keyboard and screen-reader behaviour built from zero"]
+      - ["A separate mobile site", "two interfaces to build and test"]
+    consequences: "Most accessibility work is done for us. But automatic checks miss problems, so we also test by keyboard."
+
+screens:
+  - {id: S1, name: Home, who: Everyone, do: "Browse the clothing rail, search", reqs: [FR3]}
+  - {id: S2, name: Search results, who: Everyone, do: "Change words, category, size, colour or maximum price; open a product", reqs: [FR3]}
+  - {id: S3, name: Product, who: Everyone, do: "Choose size, colour and quantity; see the stock status; add to cart", reqs: [FR3, FR4]}
+  - {id: S4, name: Log in, who: Guest, do: "Enter email and password; both errors show the same message", reqs: [FR2]}
+  - {id: S5, name: Register, who: Guest, do: "Enter full name, email and password", reqs: [FR1]}
+  - {id: S6, name: Cart, who: Customer, do: "Change quantities, remove lines, see the subtotal, go to checkout", reqs: [FR4]}
+  - {id: S7, name: Checkout, who: Customer, do: "Enter the address, see all amounts, choose 'approve' or 'decline', pay; stays here if declined or if the total changed", reqs: [FR5]}
+  - {id: S8, name: My orders, who: Customer, do: "See own orders with their status, open one", reqs: [FR6]}
+  - {id: S9, name: Order details, who: Customer, do: "See lines, total and history; cancel while PAID or PACKED", reqs: [FR5, FR6]}
+  - {id: S10, name: Admin products, who: Admin, do: "See all products, add, edit or deactivate one", reqs: [FR7]}
+  - {id: S11, name: Product form, who: Admin, do: "Edit the product, its variants and stock; save or cancel", reqs: [FR7]}
+  - {id: S12, name: Admin orders, who: Admin, do: "See all orders, open lines and address, move one to its next status", reqs: [FR8]}
+
+figures:   # requirement -> where Document 02 shows its behaviour
+  FR1: "§5.5"
+  FR2: "Figure 2, §5.5"
+  FR3: "Figure 3"
+  FR4: "§5.5"
+  FR5: "Figures 4, 6"
+  FR6: "Figures 5, 6"
+  FR7: "§5.5"
+  FR8: "Figure 6, §5.5"
+
+tactics:   # NFR -> how the architecture supports it (details belong to Document 03)
+  NFR1: "Indexes and in-process search cache (AD5)"
+  NFR2: "One pricing component, whole cents (CMP-PRICING)"
+  NFR3: "Row locks before payment, one transaction (AD4)"
+  NFR4: "Argon2id hashing in one component (CMP-AUTH)"
+  NFR5: "Role checked on the server for every admin route, refused by default (AD6)"
+  NFR6: "Accessible ready-made components, axe-core in the pipeline (AD9)"
+  NFR7: "One responsive layout, from 360 pixels up (AD9)"
+  NFR8: "Layers, repositories and payment behind interfaces (AD1, AD3, AD7)"

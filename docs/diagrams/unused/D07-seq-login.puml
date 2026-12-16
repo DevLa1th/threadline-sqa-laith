@@ -1,0 +1,25 @@
+@startuml D07-seq-login
+' Figure 2 - Sequence diagram: log in (UC2, FR2, NFR4)
+!include _style2.iuml
+actor "Registered\nuser" as U
+participant "CMP-WEB" as W
+participant "CMP-API" as A
+participant "CMP-AUTH" as S
+participant "CMP-REPO" as R
+U -> W ++ : enter email, password
+W -> A ++ : POST /session
+A -> S ++ : logIn(email, password)
+S -> R ++ : findUser(email)
+R --> S -- : user, or none
+S -> S : verifyHash(password,\nuser's hash or a dummy hash)
+alt user found and password matches
+  S -> R : saveSession(tokenHash,\nuser, expiresAt)
+  S --> A : token, role
+  A --> W : 200, session cookie
+  W --> U : home, or admin products
+else else
+  S --> A -- : refused
+  A --> W -- : 401
+  W --> U -- : "Email or password\nis incorrect"
+end
+@enduml

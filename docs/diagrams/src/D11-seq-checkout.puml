@@ -1,0 +1,48 @@
+@startuml D11-seq-checkout
+' Figure 4 - Sequence diagram: check out and pay (UC5, FR5, BR2, BR5, NFR2, NFR3)
+!include _style2.iuml
+actor Customer as U
+participant "CMP-\nWEB" as W
+participant "CMP-\nAPI" as A
+participant "CMP-\nCHECKOUT" as C
+participant "CMP-\nPRICING" as P
+participant "CMP-\nPAYMENT" as G
+participant "CMP-\nORDER" as O
+participant "CMP-\nREPO" as R
+U -> W ++ : address, outcome,\nconfirm
+W -> A ++ : POST /orders\n(address, outcome,\nshownTotal)
+ref over W, R : Check access (Figure 2), role Customer. On 401 or 403 the request ends here.
+A -> C ++ : checkOut(user, address,\noutcome, shownTotal)
+C -> R : beginTransaction()
+C -> R ++ : lockCart(user)
+R --> C -- : cart
+C -> R ++ : lockLines(cart): products (shared), variants (exclusive)
+R --> C -- : lines with current price, stock, isActive
+C -> P ++ : calculate(lines)
+P --> C -- : totals
+alt cart empty, stock too low, product inactive, or total differs from shownTotal
+  C -> R : rollback() - locks released
+  C --> A : refused, reason
+  A --> W : 409
+  W --> U : reason shown, no\npayment requested
+else else
+  C -> G ++ : requestPayment(total,\noutcome)
+  G --> C -- : approved, reference;\nor declined
+  alt approved
+    C -> O ++ : placeOrder(user, lines, address,\ntotals, reference)
+    O -> R : saveOrder(order)\nwith PAID, payment
+    O -> R : lowerStock(lines)
+    O --> C -- : order
+    C -> R : emptyCart(cart)
+    C -> R : commit() - locks released
+    C --> A : order number
+    A --> W : 201
+    W --> U : order details
+  else declined
+    C -> R : rollback() - locks released
+    C --> A -- : declined
+    A --> W -- : 402
+    W --> U -- : "Payment declined",\ncart unchanged
+  end
+end
+@enduml

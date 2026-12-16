@@ -1,0 +1,41 @@
+@startuml D02-use-cases
+' Figure 2 — Use case diagram (UML 2.5.1). Realises UC1–UC8; each use case realises one FR (Doc 01 §6.4).
+' Shopper and Registered user are abstract actors (italic): Guest and Customer specialise Shopper,
+' Customer and Admin specialise Registered user.
+!include _style.iuml
+!include _project.iuml
+left to right direction
+
+actor "Guest" as GU
+actor "//Shopper//" as SH
+actor "Customer" as CU
+actor "//Registered user//" as RU
+actor "Admin" as AD
+actor "Payment Gateway" as PG <<system>>
+
+SH <|-- GU
+SH <|-- CU
+RU <|-- CU
+RU <|-- AD
+
+rectangle "$SHOP_NAME" {
+  usecase "UC1 Register account" as UC1
+  usecase "UC2 Log in" as UC2
+  usecase "UC3 Find products" as UC3
+  usecase "UC4 Manage cart" as UC4
+  usecase "UC5 Check out and pay" as UC5
+  usecase "UC6 Track and cancel orders" as UC6
+  usecase "UC7 Maintain catalogue" as UC7
+  usecase "UC8 Update order status" as UC8
+}
+
+GU -- UC1
+SH -- UC3
+RU -- UC2
+CU -- UC4
+CU -- UC5
+CU -- UC6
+AD -- UC7
+AD -- UC8
+UC5 -- PG
+@enduml

@@ -1,0 +1,23 @@
+@startuml D13-state-order
+' Figure 6 - State machine diagram of the class Order (UML 2.5.1; BR6)
+!include _style2.iuml
+hide empty description
+state "Not shipped" as Open {
+  state PAID
+  state PACKED
+  PAID --> PACKED : advance(PACKED) [admin]
+}
+state SHIPPED
+state DELIVERED
+state CANCELLED
+[*] --> PAID : / lower stock
+PACKED --> SHIPPED : advance(SHIPPED) [admin]
+SHIPPED --> DELIVERED : advance(DELIVERED) [admin]
+Open --> CANCELLED : cancel [the order's customer]\n/ restore stock, mark refunded
+DELIVERED --> [*]
+CANCELLED --> [*]
+note right of PAID
+  An Order is created by placeOrder,
+  only after the payment is approved (BR5).
+end note
+@enduml

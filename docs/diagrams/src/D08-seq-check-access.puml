@@ -1,0 +1,23 @@
+@startuml D08-seq-check-access
+' Figure 2 - Sequence diagram: check access (used by every protected request; BR4, NFR5)
+!include _style2.iuml
+mainframe sd Check access
+participant "CMP-WEB" as W
+participant "CMP-API" as A
+participant "CMP-AUTH" as S
+participant "CMP-REPO" as R
+W -> A ++ : protected request, with cookie
+A -> S ++ : checkAccess(token, requiredRole)
+S -> R ++ : findSession(tokenHash)
+R --> S -- : user and role, or none
+alt no valid session
+  S --> A : not logged in
+  A --> W : 401, Log in is shown
+else valid session, but another role is required
+  S --> A : forbidden
+  A --> W : 403, nothing has changed
+else valid session with the required role
+  S --> A -- : user
+  note over A : the request goes on
+end
+@enduml

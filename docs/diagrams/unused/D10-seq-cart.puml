@@ -1,0 +1,34 @@
+@startuml D10-seq-cart
+' Figure 5 - Sequence diagram: add to cart (UC4, FR4, BR3)
+!include _style2.iuml
+actor Customer as U
+participant "CMP-WEB" as W
+participant "CMP-API" as A
+participant "CMP-CART" as C
+participant "CMP-PRICING" as P
+participant "CMP-REPO" as R
+U -> W ++ : add variant, quantity
+W -> A ++ : POST /cart/items
+ref over W, R : Check access (Figure 3), role Customer. On 401 or 403 the request ends here.
+A -> C ++ : addItem(user, sku, quantity)
+C -> R : beginTransaction()
+C -> R ++ : lockCart(user)
+R --> C -- : cart
+C -> R ++ : findActiveVariant(sku)
+R --> C -- : variant with stock, or none
+C -> C : newQuantity = in cart + quantity
+alt variant found and 1 <= newQuantity <= 10 and newQuantity <= stock
+  C -> R : saveItem(cart, variant, newQuantity)
+  C -> R : commit()
+  C -> P ++ : subtotal(lines)
+  P --> C -- : subtotal
+  C --> A : cart, subtotal
+  A --> W : 200
+  W --> U : updated cart
+else else
+  C -> R : rollback()
+  C --> A -- : refused, reason
+  A --> W -- : 409
+  W --> U -- : "Maximum 10 per item",\n"Only n available" or\n"No longer available"
+end
+@enduml

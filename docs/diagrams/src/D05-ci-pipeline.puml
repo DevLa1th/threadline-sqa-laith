@@ -1,0 +1,35 @@
+@startuml D05-ci-pipeline
+' Figure — Quality pipeline run on every pull request (UML 2.5.1 activity diagram). SQA plan v1 §10.
+!include _style.iuml
+!include _project.iuml
+
+start
+:Developer pushes a branch and opens a pull request;
+fork
+  :Lint and type checks\n(ruff, mypy, ESLint);
+fork again
+  :Requirements checks\n(req_lint, trace_check);
+fork again
+  :Secret and dependency scans\n(gitleaks, pip-audit, npm audit);
+end fork
+:Unit and integration tests\nwith coverage (pytest, Vitest);
+:SonarQube analysis\n(quality profile "$SHOP_NAME way");
+if (Quality gate passed?) then ([no])
+  :Pipeline fails;\nmerge is blocked;
+  stop
+else ([yes])
+endif
+:Build Docker images\nand container scan (Trivy);
+:Start Compose stack;\nend-to-end and accessibility tests\n(Playwright, axe);
+if (All checks green and\none approving review?) then ([yes])
+  :Squash-merge to main;
+  stop
+else ([no])
+  :Merge is blocked;
+  stop
+endif
+note right
+  Any failed action fails the pipeline
+  and blocks the merge (branch protection).
+end note
+@enduml

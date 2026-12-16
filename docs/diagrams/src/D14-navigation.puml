@@ -1,0 +1,43 @@
+@startuml D14-navigation
+' Figure 7 - Screen navigation as a UML state machine: states are screens, events are user actions.
+!include _style2.iuml
+hide empty description
+state "Everyone" as P {
+  state "S1 Home" as S1
+  state "S2 Search results" as S2
+  state "S3 Product" as S3
+  state "S4 Log in" as S4
+  state "S5 Register" as S5
+}
+state "Customer" as C {
+  state "S6 Cart" as S6
+  state "S7 Checkout" as S7
+  state "S8 My orders" as S8
+  state "S9 Order details" as S9
+}
+state "Admin" as B {
+  state "S10 Admin products" as S10
+  state "S11 Product form" as S11
+  state "S12 Admin orders" as S12
+}
+[*] --> S1
+S1 --> S2 : search
+S1 --> S3 : choose item
+S2 --> S3 : choose product
+S3 --> S4 : add [guest]
+S4 --> S5 : no account
+S5 --> S4 : registered
+S3 --> S6 : add [customer]
+S6 --> S7 : check out
+S6 --> S2 : continue shopping
+S7 --> S6 : line refused
+S7 --> S9 : approved
+S8 --> S9 : open order
+S9 --> S8 : back
+S4 --> S1 : log in [customer]
+S4 --> S10 : log in [admin]
+S10 --> S11 : new or edit
+S11 --> S10 : save or cancel
+S10 --> S12 : orders
+S12 --> S10 : products
+@enduml

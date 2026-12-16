@@ -1,0 +1,48 @@
+# Single source for names and settings used by the documents (and later the app).
+# Change a value here, run `npm run docs`, and every document is rebuilt with it.
+
+shop_name: Threadline            # working name — rename here only
+shop_tagline: Everyday clothing, browsed and bought without friction
+
+# Group members. Placeholders until the group fills in real names.
+# Order = order on the cover page. `current_driver` = the person running the AI sessions
+# (used for the "Student" column of the AI-use log).
+team:
+  - Laith Hindawi
+  - Waleed AlQisani
+current_driver: Laith Hindawi
+student_ids:                     # used in individual file names, e.g. 603490-Threadline-<ID>-Phase2.docx
+  Laith Hindawi: StudentID       # TODO(human): your real student ID
+group_size: 2                    # NOTE: both course briefs say 3–4 students; confirm with the instructors
+
+courses:
+  sad:
+    code: "603405"
+    name: Software Architecture and Design
+  sqa:
+    code: "603490"
+    name: Software Quality Management & Process Improvement
+    instructor: Dr. Kenza Meridji
+
+# Business settings referenced by the requirements (assumptions until confirmed)
+currency: USD
+tax_rate_percent: 10
+standard_shipping: 5.00
+free_shipping_threshold: 75.00
+express_shipping: 15.00
+
+# Document status. While "draft", the cover says DRAFT and the 1.0 row is marked "(planned)".
+# Set to "final" only after the whole group has reviewed the document and the AI-log decisions are filled in.
+documents:
+  doc01_status: final            # set by the group on 2026-11-10
+  sqa01_status: final            # set by the group on 2026-11-25
+  doc02_individual_status: draft  # Laith's individual Phase 2 document
+  sqa02_laith_status: draft      # Laith's SQA Phase 2 implementation note
+  doc02_status: draft            # set to final only after the group has reviewed Document 02
+
+deadlines:
+  sad_doc01_analysis: 2026-11-12
+  sqa_plan_v1: 2026-11-24
+  sad_doc02_design: 2026-12-02
+  sad_doc03_detailed_design: 2026-12-20
+  sqa_phase2: TO CONFIRM        # ASSUMPTION: new student brief says "end of week 6" (about 8 Dec 2026 if Phase 1 was week 4)

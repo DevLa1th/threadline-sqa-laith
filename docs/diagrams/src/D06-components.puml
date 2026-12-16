@@ -1,0 +1,54 @@
+@startuml D06-components
+' Figure 1 - Component diagram (UML 2.5.1). Circle = provided interface; dashed arrow = the component requires it.
+!include _style2.iuml
+left to right direction
+skinparam nodesep 20
+skinparam ranksep 22
+
+component "Web App\nCMP-WEB" <<presentation>> as WEB
+interface "            REST" as IRest
+component "REST API\nCMP-API" <<api>> as API
+interface "             ICatalogue" as ICatalogue
+interface IAccounts
+interface ICart
+interface "        ICheckout" as ICheckout
+interface IOrders
+component "Catalogue\nCMP-CATALOG" <<service>> as CAT
+component "Accounts\nCMP-AUTH" <<service>> as AUTH
+component "Cart\nCMP-CART" <<service>> as CART
+component "Checkout\nCMP-CHECKOUT" <<service>> as CHK
+component "Orders\nCMP-ORDER" <<service>> as ORD
+interface "                       IRepositories" as IRepositories
+interface IPricing
+interface IPaymentGateway
+component "Data Access\nCMP-REPO" <<data>> as REPO
+component "Pricing\nCMP-PRICING" <<domain>> as PRI
+component "Payment simulator\nCMP-PAYMENT" <<adapter>> as PAY
+component "PostgreSQL" <<database>> as DB
+
+WEB .> IRest
+IRest - API
+API ..> ICatalogue
+API ..> IAccounts
+API ..> ICart
+API ..> ICheckout
+API ..> IOrders
+ICatalogue -- CAT
+IAccounts -- AUTH
+ICart -- CART
+ICheckout -- CHK
+IOrders -- ORD
+CAT ..> IRepositories
+AUTH ..> IRepositories
+CART ..> IRepositories
+CART ..> IPricing
+CHK ..> IRepositories
+CHK ..> IPricing
+CHK ..> IPaymentGateway
+CHK ..> IOrders
+ORD ..> IRepositories
+IRepositories ---- REPO
+IPricing -- PRI
+IPaymentGateway -- PAY
+REPO .> DB : SQL
+@enduml

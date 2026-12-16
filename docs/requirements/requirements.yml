@@ -1,0 +1,408 @@
+# Single source of the analysis baseline (SAD Document 01).
+# Tables in the documents, the validation table and docs/traceability/trace.yml are GENERATED from this file.
+# Edit here, then run `npm run lint:docs` and `npm run docs`.
+# IDs are permanent once the document is submitted: never renumber a published ID — mark it deprecated instead.
+#
+# Scope (decided by the group on 2026-11-10): 6 functions, 8 functional requirements. Each FR describes one user
+# capability; its individual steps are in the matching use case.
+
+meta:
+  baseline: "1.0"
+  date: 2026-11-10
+
+verification_methods:
+  T: Test — executed automatically or manually against the running system
+  I: Inspection — review of design, code or configuration
+  D: Demonstration — shown live on the running system
+  A: Analysis — calculation or measurement analysis
+
+priorities:
+  MUST: Required for the first release; the system is not acceptable without it
+  SHOULD: Important; planned for the first release, may move to a later one with a documented reason
+  COULD: Desirable; only if time allows
+
+actors:
+  - name: Shopper
+    kind: Primary (abstract)
+    description: "Anyone who finds products: a guest or a customer. Guest and Customer specialise it."
+  - name: Registered user
+    kind: Primary (abstract)
+    description: "Anyone with an account who logs in: a customer or an admin. Customer and Admin specialise it."
+  - name: Guest
+    kind: Primary
+    description: "Visitor who is not logged in. Can register and can find and view products."
+  - name: Customer
+    kind: Primary
+    description: "Registered user with the role Customer. Uses the cart, checks out and follows orders; can also find products."
+  - name: Admin
+    kind: Primary
+    description: "Shop staff member with the role Admin. Maintains the catalogue and stock and moves orders through their statuses."
+  - name: Payment Gateway
+    kind: Secondary (external system)
+    description: "External service that approves or declines a payment. In this project it is a simulator (BR7)."
+
+features:
+  - id: F1
+    name: Accounts
+    priority: MUST
+    summary: "Register a customer account and log in as customer or admin."
+  - id: F2
+    name: Find products
+    priority: MUST
+    summary: "Search and filter the catalogue and view a product's sizes, colours and stock."
+  - id: F3
+    name: Shopping cart
+    priority: MUST
+    summary: "Add, change and remove size–colour variants within quantity and stock limits."
+  - id: F4
+    name: Checkout and demo payment
+    priority: MUST
+    summary: "Enter a shipping address and pay the order total through the simulated payment gateway."
+  - id: F5
+    name: Order tracking and cancellation
+    priority: MUST
+    summary: "Follow each order's status history and cancel an order that has not shipped."
+  - id: F6
+    name: Shop administration
+    priority: MUST
+    summary: "Maintain products, variants and stock, and move orders through their statuses."
+
+business_rules:
+  - id: BR1
+    text: "All money amounts are whole numbers of cents in one currency (USD), and every calculation is done in whole cents."
+  - id: BR2
+    text: "Subtotal = sum of unit price × quantity over all lines. Shipping fee = 5.00, or 0.00 when the subtotal is at least 75.00. Tax = 10 % of the subtotal, rounded half-up to the cent (in cents: (subtotal × 10 + 50) div 100). Order total = subtotal + shipping fee + tax. Displayed prices exclude tax."
+  - id: BR3
+    text: "A variant is one size–colour combination of a product, with its own unique SKU and its stock; a product has at most one variant per size and colour. Stock is a whole number and never negative. A cart has at most one line per variant (adding a variant that is already in the cart increases that line). When a line is added or changed, its quantity must be 1 to 10 and not more than the variant's stock at that moment."
+  - id: BR4
+    text: "Guests may find and view products. The cart, checkout and orders require a customer account; the back office requires an admin account."
+  - id: BR5
+    text: "Checkout holds the stock of every line while the payment is requested. If any line's quantity is more than its variant's current stock, or its product is no longer active, no payment is requested. If the payment is approved, the order is created and the stock decreased in one atomic step; if it is declined, the hold is released and nothing changes."
+  - id: BR6
+    text: "Order statuses: PAID → PACKED → SHIPPED → DELIVERED, moved forward only by an admin, one step at a time. A customer may cancel their own order while it is PAID or PACKED; cancelling restores the stock of its lines and marks the payment as refunded (a record only — the simulated gateway moves no money). No status can be changed after CANCELLED or DELIVERED."
+  - id: BR7
+    text: "Payments go through a payment-gateway interface. In this project the gateway is a simulator: the customer picks the test outcome 'approve' or 'decline'. No card number is ever requested, sent or stored."
+  - id: BR8
+    text: "Personal data is limited to the customer's name, email address and the shipping addresses entered at checkout."
+
+assumptions:
+  - id: AS1
+    text: "One currency (USD) and one language (English) are enough for the first release."
+  - id: AS2
+    text: "The flat 10 % tax and the single shipping rule in BR2 are acceptable simplifications; real tax rules are out of scope."
+  - id: AS3
+    text: "Performance targets are sized for a catalogue of up to 1,000 active products and up to 20 concurrent users."
+  - id: AS4
+    text: "Product images are referenced by URL; admins do not upload image files."
+  - id: AS5
+    text: "The data-protection regime that applies is to be confirmed. The system keeps personal data to the minimum in BR8; deleting an account on request is out of scope for the first release."
+  - id: AS6
+    text: "Admin accounts and the list of categories are created when the system is set up (seed data); the first release has no function to create them."
+
+out_of_scope:
+  - "Real payment processing, real refunds and any handling of card data (BR7)."
+  - "Guest checkout and guest carts: a shopper logs in before using the cart (BR4)."
+  - "Wishlist, product reviews, discount codes, e-mail notifications and a sales dashboard (left out to keep the project within one semester)."
+  - "Account deletion, returns and exchanges, multiple currencies or languages, and real carrier integration."
+  - "Native mobile apps (the web interface is responsive instead) and image upload (AS4)."
+
+functional:
+  # ---------------- F1 Accounts ----------------
+  - id: FR1
+    feature: F1
+    priority: MUST
+    text: "The system shall let a guest register a customer account with a full name, an email address not yet registered (compared without regard to letter case) and a password of at least 10 characters."
+    acceptance: "Name 'Ana Lee', ana@example.com and a 10-character password create exactly one Customer account; afterwards ANA@example.com is refused as already registered, and a 9-character password is refused as too short."
+    verification: T
+  - id: FR2
+    feature: F1
+    priority: MUST
+    text: "The system shall log in a registered user whose email address and password match, giving them the permissions of their role (Customer or Admin)."
+    acceptance: "With correct credentials a customer can open the cart but not the back office, and an admin can open the back office; a wrong password shows 'Email or password is incorrect' and starts no session."
+    verification: T
+
+  # ---------------- F2 Find products ----------------
+  - id: FR3
+    feature: F2
+    priority: MUST
+    text: "The system shall let a shopper find active products whose name or description contains all the search words, narrowed by filters (category, size, colour, maximum price), and open a product page showing each size, colour and stock status ('In stock', 'Only n left' for 1–5 units, 'Out of stock')."
+    acceptance: "'denim jacket' returns 'Denim Trucker Jacket' but not 'Denim Jeans'; category Jackets returns only jackets; size M + colour Black returns only products with a black size-M variant; maximum price 50.00 excludes a 59.00 product; an inactive product never appears; stock 6 shows 'In stock', 5 shows 'Only 5 left' and 0 shows 'Out of stock'."
+    verification: T
+    singular_partial: true
+    singular_note: "Partly singular: finding a product and viewing its page are two steps of one capability, kept together by the group's eight-requirement scope (UC3)."
+
+  # ---------------- F3 Shopping cart ----------------
+  - id: FR4
+    feature: F3
+    priority: MUST
+    text: "The system shall let a customer keep a shopping cart in which they add, change and remove size–colour variants, within the line and quantity rules of BR3."
+    acceptance: "Adding 2 × 'Linen Shirt, M, White' and then 1 more gives one line of 3; changing it to 4 shows 4; changing it to 11 is refused with 'Maximum 10 per item'; adding 5 when the stock is 3 is refused with 'Only 3 available'; removing the line leaves the cart empty."
+    verification: T
+    singular_ok: true
+    singular_note: "One capability (the cart's contents); add, change and remove are its operations, described in UC4."
+
+  # ---------------- F4 Checkout and demo payment ----------------
+  - id: FR5
+    feature: F4
+    priority: MUST
+    text: "The system shall let a customer check out the cart by entering a shipping address and paying the order total (BR2) through the simulated payment gateway, following BR5."
+    acceptance: "Subtotals 60.00, 74.95 and 75.00 give shipping / tax / total of 5.00 / 6.00 / 71.00, 5.00 / 7.50 / 87.45 and 0.00 / 7.50 / 82.50; an approved payment creates one PAID order with an order number, lowers each variant's stock by the ordered quantity and empties the cart; a declined payment, a line above the current stock or a deactivated product creates no order, changes no stock and shows the reason."
+    verification: T
+    singular_note: "One capability (checkout); address, total and payment are its steps, described in UC5."
+
+  # ---------------- F5 Order tracking and cancellation ----------------
+  - id: FR6
+    feature: F5
+    priority: MUST
+    text: "The system shall let a customer follow the status history of each of their own orders and cancel an order that is still PAID or PACKED (BR6)."
+    acceptance: "An order that went PAID → PACKED shows both statuses with their times; cancelling a PAID order and a PACKED order sets each to CANCELLED, restores the stock of its lines and marks its payment as refunded; cancellation is not offered for a SHIPPED order; opening another customer's order is refused."
+    verification: T
+    singular_partial: true
+    singular_note: "Partly singular: following an order and cancelling it are two operations on the customer's orders, kept together by the group's eight-requirement scope (UC6)."
+
+  # ---------------- F6 Shop administration ----------------
+  - id: FR7
+    feature: F6
+    priority: MUST
+    text: "The system shall let an admin maintain the catalogue by creating, editing and deactivating products with their size–colour variants and setting the stock of each variant (BR3)."
+    acceptance: "A new product with two variants appears in search results; an edited price is shown on the next page load; a deactivated product disappears from search; a variant whose SKU already exists, or a stock value below 0, is refused."
+    verification: T
+    singular_partial: true
+    singular_note: "Partly singular: products and variant stock are two objects of one capability (catalogue maintenance), kept together by the group's eight-requirement scope (UC7)."
+  - id: FR8
+    feature: F6
+    priority: MUST
+    text: "The system shall let an admin change an order's status only along the path PAID → PACKED → SHIPPED → DELIVERED, one step at a time (BR6)."
+    acceptance: "PAID → PACKED, PACKED → SHIPPED and SHIPPED → DELIVERED succeed in turn; PAID → DELIVERED, DELIVERED → PACKED and CANCELLED → PACKED are refused."
+    verification: T
+
+nonfunctional:
+  - id: NFR1
+    characteristic: Performance efficiency
+    sub: Time behaviour
+    priority: MUST
+    text: "With 1,000 active products and 20 concurrent users, the system shall answer 95 % of search requests within 2 seconds."
+    target: "p95 search response ≤ 2 s"
+    measurement: "Load test (k6) with 20 virtual users for 5 minutes against the Docker stack on a laptop with at least 4 CPU cores and 8 GB RAM."
+  - id: NFR2
+    characteristic: Functional suitability
+    sub: Functional correctness
+    priority: MUST
+    text: "The system shall calculate shipping fee, tax and total exactly to the cent in 100 % of at least 200 generated orders, compared with an independently written reference calculation of BR2."
+    target: "100 % of ≥ 200 orders exact to the cent"
+    measurement: "Property-based tests that generate carts (including the 75.00 boundary and half-cent tax values) and compare with a reference implementation."
+  - id: NFR3
+    characteristic: Reliability
+    sub: Faultlessness
+    priority: MUST
+    text: "When 10 customers check out at the same moment the last unit of a variant, the system shall create exactly one order and refuse the other 9 before requesting their payment, in 20 out of 20 repeated runs."
+    target: "20/20 runs: 1 order, 9 refused before payment, stock never below 0"
+    measurement: "Concurrency test against the real database, repeated 20 times."
+  - id: NFR4
+    characteristic: Security
+    sub: Confidentiality
+    priority: MUST
+    text: "The system shall store passwords only as salted hashes produced by a memory-hard password-hashing algorithm."
+    target: "0 passwords stored in a recoverable form"
+    measurement: "Code inspection and a database check after the registration tests."
+  - id: NFR5
+    characteristic: Security
+    sub: Integrity
+    priority: MUST
+    text: "The system shall refuse 100 % of requests in which a user without the Admin role tries to change products, stock or order statuses."
+    target: "100 % of such requests refused"
+    measurement: "Automated test that calls every back-office operation as a guest and as a customer."
+  - id: NFR6
+    characteristic: Interaction capability
+    sub: Inclusivity
+    priority: MUST
+    text: "The home, search results, product, login, register, cart, checkout and my-orders pages shall have 0 violations of WCAG 2.2 level AA that axe-core rates serious or critical."
+    target: "0 serious/critical axe-core findings on 8 pages"
+    measurement: "axe-core accessibility scan in the end-to-end tests."
+  - id: NFR7
+    characteristic: Flexibility
+    sub: Adaptability
+    priority: SHOULD
+    text: "The eight customer pages of NFR6 shall display without horizontal scrolling at screen widths from 360 to 1920 pixels in the latest stable versions of Chrome, Firefox and Safari on the test date."
+    target: "8 pages × widths 360–1920 px × 3 browsers, no horizontal scroll"
+    measurement: "End-to-end tests at 360, 768, 1280 and 1920 px on Chromium, Firefox and WebKit, plus one manual pass with Safari on an iPhone."
+  - id: NFR8
+    characteristic: Maintainability
+    sub: Testability
+    priority: MUST
+    text: "Automated tests shall cover at least 80 % of the lines of the project's own back-end and front-end source code, each measured separately and excluding third-party and generated code."
+    target: "Line coverage ≥ 80 % (back end and front end each)"
+    measurement: "Coverage reports from the test runs, checked by the static-analysis quality gate."
+    review_note: "Line coverage is the measurable indicator; the design side of testability (replaceable gateway and repositories) is shown in Document 03."
+
+quality_notes:
+  - name: Compatibility
+    text: "No separate property is specified: the only external exchange is with the simulated payment gateway, and it is verified through FR5."
+  - name: Safety
+    text: "Assessed as not applicable: the system controls no physical equipment and none of its failures can harm people, property or the environment. Harm to customers' data or money is covered by Security (NFR4, NFR5) and Reliability (NFR3)."
+
+constraints:
+  - id: DC1
+    type: Technology
+    text: "The server side shall be written in Python."
+    rationale: "The Phase 2 brief states that the next stage codes, automates and tests the designs with Python."
+  - id: DC2
+    type: Technology
+    text: "The web user interface shall be built with React, TypeScript, Tailwind CSS and the shadcn/ui component structure."
+    rationale: "The group decided to build the storefront with two ready-made interface components (an animated page header and an interactive clothing display) that are written for this stack."
+  - id: DC3
+    type: Technology
+    text: "Data shall be stored in an open-source relational database (PostgreSQL)."
+    rationale: "Checkout needs transactions with row locking (BR5, NFR3); the budget requires open source (DC5)."
+  - id: DC4
+    type: Platform
+    text: "The system shall run in a web browser on desktop and mobile, and its server side shall be packaged as Docker containers that start with one command on Windows, macOS and Linux."
+    rationale: "One responsive interface fits the schedule (NFR7); the quality-assurance course requires a container stack that starts on a clean machine."
+  - id: DC5
+    type: Budget
+    text: "Only free tools, free service plans and open-source libraries shall be used; the budget is zero."
+    rationale: "Student project without funding; required by the quality-assurance course."
+  - id: DC6
+    type: Legal
+    text: "The system shall not process real payments or handle card data, shall keep personal data to BR8, and shall use third-party code and images only under licences that allow it, with credit."
+    rationale: "Keeps the project outside card-industry security rules (PCI DSS), respects data protection (AS5) and copyright."
+  - id: DC7
+    type: Time
+    text: "The analysis shall be delivered by 12 Nov 2026, the quality plan by 24 Nov 2026, the design by 2 Dec 2026 and the detailed design by 20 Dec 2026."
+    rationale: "Course deadlines; the scope was reduced to six functions so that it fits."
+  - id: DC8
+    type: Process
+    text: "Code shall be kept on GitHub and checked by GitHub Actions and SonarQube; all models shall use UML 2.5.1; every AI-assisted artefact shall be recorded in the AI-use log."
+    rationale: "Toolchain of the quality-assurance course and rules of both courses."
+
+use_cases:
+  - id: UC1
+    name: Register account
+    primary: Guest
+    secondary: []
+    short: "The guest enters a full name, an email address and a password; the system creates a Customer account if the email is not yet registered and the password has at least 10 characters."
+    goal: "Create a customer account to be able to shop."
+    preconditions: ["The visitor is not logged in"]
+    main_flow:
+      - "The guest chooses 'Create account' and enters full name, email address and password."
+      - "The system checks the data and creates the account with role Customer (FR1)."
+    alternatives:
+      - "2a. The email address is already registered (in any letter case), or the password is shorter than 10 characters: the system names the problem and creates nothing (FR1)."
+    postconditions: ["A customer account exists."]
+    frs: [FR1]
+  - id: UC2
+    name: Log in
+    primary: Registered user (Customer or Admin)
+    secondary: []
+    short: "The user enters email address and password; if they match, the system starts a session with the permissions of the user's role, otherwise it shows a neutral error."
+    goal: "Start a session with the permissions of one's role."
+    preconditions: ["The user has an account"]
+    main_flow:
+      - "The user enters email address and password."
+      - "The system checks them and starts a session with the account's role (FR2)."
+    alternatives:
+      - "2a. The email address or password is wrong: the system shows 'Email or password is incorrect' (FR2)."
+    postconditions: ["A session with the user's role exists."]
+    frs: [FR2]
+  - id: UC3
+    name: Find products
+    primary: Shopper (Guest or Customer)
+    secondary: []
+    short: "The shopper searches with words and filters (category, size, colour, maximum price) and opens a product page that shows each size, colour and its stock status."
+    goal: "Find a product and choose a size and colour."
+    preconditions: []
+    main_flow:
+      - "The shopper enters search words and sets filters (category, size, colour, maximum price)."
+      - "The system lists the active products that contain all the words and match the filters (FR3)."
+      - "The shopper opens a product."
+      - "The system shows its details, sizes, colours and the stock status of each variant (FR3)."
+    alternatives:
+      - "2a. Nothing matches: the system says 'No products found'."
+    postconditions: ["None (read-only)."]
+    frs: [FR3]
+  - id: UC4
+    name: Manage cart
+    primary: Customer
+    secondary: []
+    short: "The customer adds a chosen size–colour variant to the cart, changes quantities and removes lines; quantities stay between 1 and 10 and within the stock."
+    goal: "Collect the variants and quantities to buy."
+    preconditions: ["The customer is logged in", "A variant is chosen on a product page (UC3)"]
+    main_flow:
+      - "The customer adds the chosen variant with a quantity; if it is already in the cart, that line grows (FR4)."
+      - "The customer opens the cart and changes a quantity or removes a line (FR4)."
+      - "The system shows the cart lines and the subtotal."
+    alternatives:
+      - "1a / 2a. The new quantity is outside 1–10 or above the stock: the system refuses it and says why (FR4)."
+    postconditions: ["The cart holds the chosen lines."]
+    frs: [FR4]
+  - id: UC5
+    name: Check out and pay
+    primary: Customer
+    secondary: [Payment Gateway]
+    short: "The customer enters a shipping address and pays the total through the simulated payment gateway; on approval the order is created as PAID and the stock is decreased, otherwise nothing changes."
+    goal: "Buy the contents of the cart."
+    preconditions: ["The customer is logged in and the cart is not empty"]
+    main_flow:
+      - "The customer starts checkout and enters a shipping address."
+      - "The system shows the subtotal, shipping fee, tax and total (BR2) and the demo payment step with the outcomes 'approve' and 'decline' (FR5)."
+      - "The customer chooses an outcome and confirms."
+      - "The system holds the stock of every line and requests payment of the total from the Payment Gateway (BR5)."
+      - "The Payment Gateway approves."
+      - "In one atomic step the system creates the PAID order, decreases the stock and empties the cart, then shows the order number (FR5)."
+    alternatives:
+      - "4a. A line's quantity is more than its current stock, or its product is no longer active: no payment is requested, the line is shown and the customer returns to the cart (FR5)."
+      - "5a. The Payment Gateway declines: the hold is released, no order is created and the customer sees 'Payment declined' (FR5)."
+    postconditions: ["Success: a PAID order exists and the stock is reduced. Failure: nothing has changed."]
+    frs: [FR5]
+  - id: UC6
+    name: Track and cancel orders
+    primary: Customer
+    secondary: []
+    short: "The customer views their orders and each order's status history, and can cancel an order that is still PAID or PACKED, which restores the stock."
+    goal: "Follow one's orders and cancel one that has not shipped."
+    preconditions: ["The customer is logged in"]
+    main_flow:
+      - "The customer opens 'My orders'; the system lists their own orders with the current status (FR6)."
+      - "The customer opens an order; the system shows its lines, total and status history (FR6)."
+      - "If the order is PAID or PACKED, the customer may choose 'Cancel order' and confirm."
+      - "The system sets the order to CANCELLED, restores the stock and marks the payment as refunded (FR6)."
+    alternatives:
+      - "2a. The order belongs to another customer: the system refuses to show it (FR6)."
+      - "3a. The order is SHIPPED, DELIVERED or CANCELLED: cancellation is not offered (FR6)."
+    postconditions: ["The customer has seen the order; if cancelled, stock and payment reflect it."]
+    frs: [FR6]
+  - id: UC7
+    name: Maintain catalogue
+    primary: Admin
+    secondary: []
+    short: "The admin creates, edits and deactivates products with their size–colour variants and sets the stock of each variant."
+    goal: "Keep products, variants and stock correct."
+    preconditions: ["The user is logged in as Admin"]
+    main_flow:
+      - "The admin opens the product list in the back office."
+      - "The admin creates or edits a product, with its category, price, images and size–colour variants (FR7)."
+      - "The admin sets the stock of each variant (FR7)."
+      - "The system validates and saves the changes."
+    alternatives:
+      - "2a. The admin deactivates a product: it disappears from search (FR7)."
+      - "2b. A variant's SKU already exists: the system refuses it (FR7)."
+      - "3a. A stock value is below 0: the system refuses it (FR7)."
+    postconditions: ["The catalogue and stock reflect the changes."]
+    frs: [FR7]
+  - id: UC8
+    name: Update order status
+    primary: Admin
+    secondary: []
+    short: "The admin moves an order one step along PAID → PACKED → SHIPPED → DELIVERED; any other status change is refused."
+    goal: "Move orders through fulfilment."
+    preconditions: ["The user is logged in as Admin"]
+    main_flow:
+      - "The admin opens the list of orders and selects one."
+      - "The admin chooses the next status: PACKED, SHIPPED or DELIVERED."
+      - "The system checks that the change is the next step of BR6 and saves it with its time (FR8)."
+    alternatives:
+      - "3a. The change skips a status, goes backwards or starts from CANCELLED or DELIVERED: the system refuses it (FR8)."
+    postconditions: ["The order has its new status, visible to the customer (UC6)."]
+    frs: [FR8]
+
+includes: []

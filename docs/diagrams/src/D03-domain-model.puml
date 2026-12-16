@@ -1,0 +1,123 @@
+@startuml D03-domain-model
+' Figure 3 — Domain model (UML 2.5.1 class diagram): attributes and associations only, no operations.
+' Associations are left undirected: navigability is a design decision (Documents 02 and 03).
+' {id} marks the attribute that identifies an object; "/" marks a derived attribute; other constraints are Boolean expressions.
+!include _style.iuml
+!include _project.iuml
+hide methods
+
+class User {
+  email : String {id}
+  passwordHash : String
+  fullName : String
+  role : Role
+  registeredAt : DateTime
+}
+class Category {
+  name : String {id}
+}
+class Product {
+  name : String
+  description : String
+  material : String
+  price : Money
+  imageUrls : String [1..*]
+  isActive : Boolean
+}
+class Variant {
+  sku : String {id}
+  size : String
+  colourName : String
+  colourHex : String
+  stock : Integer {stock >= 0}
+}
+class Cart {
+  updatedAt : DateTime
+}
+class CartItem {
+  quantity : Integer {quantity >= 1 and quantity <= 10}
+}
+class Order {
+  orderNumber : String {id}
+  placedAt : DateTime
+  /status : OrderStatus
+  /subtotal : Money
+  /shippingFee : Money
+  /taxAmount : Money
+  /total : Money
+  shipTo : ShippingAddress
+}
+class OrderLine {
+  productName : String
+  sku : String
+  size : String
+  colourName : String
+  unitPrice : Money
+  quantity : Integer {quantity >= 1 and quantity <= 10}
+}
+class StatusChange {
+  status : OrderStatus
+  changedAt : DateTime
+}
+class Payment {
+  amount : Money
+  gatewayReference : String
+  paidAt : DateTime
+  refundedAt : DateTime [0..1]
+}
+enum Role <<enumeration>> {
+  CUSTOMER
+  ADMIN
+}
+enum OrderStatus <<enumeration>> {
+  PAID
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+class Money <<dataType>> {
+  amountCents : Integer
+  currency : String
+}
+class ShippingAddress <<dataType>> {
+  recipientName : String
+  line1 : String
+  line2 : String [0..1]
+  city : String
+  postalCode : String
+  country : String
+}
+
+Category "1" -- "0..*" Product : classifies
+Product "1" *-- "0..*" Variant : sold as
+User "1" -- "0..1" Cart : owns
+Cart "1" *-- "0..*" CartItem : contains
+CartItem "0..*" -- "1" Variant : refers to
+User "1" -- "0..*" Order : places
+Order "1" *-- "1..*" OrderLine : contains
+OrderLine "0..*" -- "1" Variant : copied from
+Order "1" *-- "1..*" StatusChange : has history
+Order "1" *-- "1" Payment : paid by
+
+note top of User
+  {email is unique ignoring letter case}
+  {only users with role CUSTOMER own a Cart or place an Order}
+end note
+note bottom of Variant
+  {one Variant per (product, size, colour)}
+  {at most one CartItem per Variant in a Cart} (BR3)
+end note
+note right of Order
+  /subtotal = sum of the lines' unitPrice × quantity
+  /shippingFee, /taxAmount, /total as in BR2
+  /status = status of the latest StatusChange (BR6)
+  {payment.amount = total}; created only when the
+  payment is approved (BR5)
+end note
+note bottom of OrderLine
+  Name, size, colour, SKU and price are copied
+  when the order is created, so later catalogue
+  changes do not alter a past order.
+end note
+@enduml

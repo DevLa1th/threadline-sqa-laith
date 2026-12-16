@@ -1,0 +1,38 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+
+# Build output (documents are rebuilt with `npm run docs`)
+dist/
+
+# Local portable tools (Java runtime, PlantUML) — downloaded, never committed
+.tools/
+
+# Environment and secrets — only .env.example is committed
+.env
+.env.*
+!.env.example
+*.local
+*.token
+
+# Professor material: keep locally, do not publish (the repo may be public)
+brief/sources/*.pdf
+
+# OS / editor / Office lock files
+.DS_Store
+Thumbs.db
+~$*
+.vscode/*
+!.vscode/extensions.json
+
+# Quality tool output
+coverage.xml
+.coverage
+.scannerwork/

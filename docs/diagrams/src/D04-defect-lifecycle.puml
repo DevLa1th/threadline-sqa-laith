@@ -1,0 +1,23 @@
+@startuml D04-defect-lifecycle
+' Figure — Defect workflow (UML 2.5.1 state machine). SQA plan v1 §9. Board columns = states.
+!include _style.iuml
+!include _project.iuml
+hide empty description
+
+[*] --> New : defect reported\n(issue form)
+New --> Triaged : SQA lead sets\nseverity and priority
+New --> Rejected : duplicate / not a defect
+Triaged --> Rejected : not reproducible / won't fix
+Triaged --> InProgress : developer assigned,\nbranch fix/#n
+InProgress --> InReview : pull request opened\n("Refs #n", adds test)
+InReview --> InProgress : review or quality gate fails
+InReview --> Verified : merged and\nretested on main
+Verified --> Closed
+Verified --> InProgress : still fails\n(reopened)
+Closed --> Triaged : found again\n(reopened)
+Rejected --> [*]
+Closed --> [*]
+
+state "In progress" as InProgress
+state "In review" as InReview
+@enduml

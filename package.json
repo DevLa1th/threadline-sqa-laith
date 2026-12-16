@@ -1,0 +1,21 @@
+{
+  "name": "threadline",
+  "private": true,
+  "description": "Online clothing shop \u2014 one project for SAD (603405) and SQA (603490).",
+  "scripts": {
+    "docs": "node tools/py.mjs tools/build_docs.py",
+    "docs:diagrams": "node tools/py.mjs tools/build_docs.py --diagrams-only",
+    "docs:nopdf": "node tools/py.mjs tools/build_docs.py --no-pdf",
+    "docs:sqa": "node tools/py.mjs tools/build_docs.py --only sqa-plan",
+    "docs:design": "node tools/py.mjs tools/build_docs.py --only 02-design",
+    "lint:docs": "node tools/py.mjs tools/req_lint.py && node tools/py.mjs tools/trace_check.py",
+    "ailog": "node tools/py.mjs tools/ailog.py",
+    "test": "cd backend && .venv/Scripts/python -m pytest --cov --cov-report=xml:coverage.xml --cov-fail-under=80",
+    "lint": "cd backend && .venv/Scripts/ruff check . && .venv/Scripts/ruff format --check .",
+    "up": "docker compose up -d --build",
+    "down": "docker compose down",
+    "quality:up": "docker compose --profile quality up -d",
+    "quality:bootstrap": "node tools/py.mjs quality/sonar_bootstrap.py",
+    "docs:phase2": "node tools/py.mjs tools/build_docs.py --only sqa-phase2"
+  }
+}
