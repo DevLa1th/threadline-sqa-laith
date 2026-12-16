@@ -89,18 +89,20 @@ changed since the customer saw it; an admin's stock change is refused if the sto
 - [ ] Appendix: replace the line "My own review. TODO(human)" with your own check. Decide LOG-20 to LOG-25 with your own reasons.
 - [ ] Then set `doc02_individual_status: final` in `PROJECT.yaml` and rebuild. Submit the document together with the diagrams zip.
 
-## G. SQA Phase 2 — Laith's individual implementation (added 2026-12-16)
+## G. SQA Phase 2 — Laith's individual implementation (updated 2026-12-16)
 
-Files are ready locally; nothing is pushed. In order:
+Done by the AI on 2026-12-16 (check each): public repo `DevLa1th/threadline-sqa-laith`; PR #1 (toolchain) green; `main` protected
+(1 approval, checks `quality`, `dependency-review`, `pr-title`, no bypass, squash only); labels; Dependabot alerts on; PR #2 blocked
+by the gate (duplicated lines 62.4 %) then fixed; Docker Desktop 4.103 installed; note filled with real results.
 
-- [ ] **Deadline:** the new brief says Phase 2 is due at the end of week 6 (likely around 8 Dec) and work more than 3 days late gets zero. Ask Dr. Meridji first.
-- [ ] Put your student ID in `PROJECT.yaml → student_ids` (file name `603490-Threadline-<ID>-Phase2.docx`), then `npm run docs:phase2`.
-- [ ] Set your git identity (your own name, not set by the AI): `git config --global user.name "Laith Hindawi"` and `git config --global user.email "<your GitHub email>"`.
-- [ ] Give the GitHub CLI the missing rights: `gh auth refresh -h github.com -s workflow,project`.
-- [ ] Install Docker Desktop (WSL 2 back end, give it ≥ 4 GB memory): `winget install Docker.DockerDesktop`, then copy `.env.example` to `.env` and choose passwords.
-- [ ] Create the public personal repo and push the baseline (the AI may do this only after you say yes in chat), then run `powershell -File tools/setup-github.ps1 -Repo DevLa1th/<repo>`.
-- [ ] Add Waleed's GitHub name to `.github/CODEOWNERS`, invite him and the instructor as collaborators (Settings → Collaborators).
-- [ ] Board: GitHub → Projects → New project "Defects & Changes" (Board); set the Status options to New, Triaged, In progress, In review, Verified, Closed, Rejected; link it to the repo.
-- [ ] Evidence (IM5): open a PR that drops coverage below 80 % → screenshot the failed `quality` run → fix it → Waleed approves → merge. Then tag `v1.0.0` and move the CHANGELOG "Unreleased" items under it.
-- [ ] Local stack: `npm run up`, `npm run quality:up`, then `SONAR_ADMIN_PASSWORD=… NEW_CODE=previous_version npm run quality:bootstrap`; screenshot profile, gate and the running stack.
-- [ ] Fill the note's TODOs (Phase 1 feedback, problems met, SonarQube results, evidence links) with real values only; decide LOG-26; read `docs/defense/05-sqa-phase2-discussion.md`.
+Still yours:
+- [ ] **Deadline:** the brief says end of week 6 (likely about 8 Dec) and more than 3 days late = zero. Ask Dr. Meridji.
+- [ ] Student ID in `PROJECT.yaml → student_ids`, then `npm run docs:phase2` (file `603490-Threadline-<ID>-Phase2.docx`).
+- [ ] **WSL + restart** (the admin prompt was cancelled): open PowerShell as administrator, run `wsl --install --no-distribution`, restart, start Docker Desktop and accept its terms yourself.
+- [ ] Then the local stack: copy `.env.example` to `.env` (own passwords), `npm run up`, `npm run quality:up`, then in PowerShell `$env:SONAR_ADMIN_PASSWORD='<yours>'; $env:NEW_CODE='previous_version'; npm run quality:bootstrap`. Screenshot http://localhost:9000 (profile, gate, new-code setting) and `docker compose ps`.
+- [ ] Waleed: add his GitHub name to `.github/CODEOWNERS`, invite him (Settings → Collaborators); he reviews and approves PR #2, then PR #1 (from his own account); you squash-merge.
+- [ ] After the merge: `git tag v1.0.0` on main, move CHANGELOG "Unreleased" under `[1.0.0]`, push the tag (via a PR for the CHANGELOG).
+- [ ] Invite the instructor as a collaborator (her GitHub name).
+- [ ] Board: GitHub → Projects → New project "Defects & Changes" (Board); Status options New, Triaged, In progress, In review, Verified, Closed, Rejected; link the repo; screenshot. (Or approve `gh auth refresh -h github.com -s project` and let the AI do it.)
+- [ ] Phase 1 feedback: when you have it, open each toolchain correction as a change request (issue form) and add it to the note's change log.
+- [ ] Read the note and `docs/defense/05-sqa-phase2-discussion.md`; decide LOG-26 and LOG-27; fill the one AI suggestion you changed or rejected.

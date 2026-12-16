@@ -1,0 +1,18 @@
+# Read back with: gh api repos/DevLa1th/threadline-sqa-laith/branches/main/protection  (2026-12-16T07:28:46Z)
+{"allow_deletions":false,"allow_force_pushes":false,"dismiss_stale_reviews":true,"enforce_admins":true,"required_approving_review_count":1,"required_linear_history":true,"required_status_checks":{"contexts":["quality","dependency-review","pr-title"],"strict":true}}
+# Merge settings
+{"allow_merge_commit":false,"allow_rebase_merge":false,"allow_squash_merge":true,"delete_branch_on_merge":true,"visibility":"public"}
+# Labels
+type:change #0e8a16
+type:defect #d73a4a
+type:feature #1d76db
+ai-assisted #5319e7
+sev:S1 #b60205
+sev:S2 #d93f0b
+sev:S3 #fbca04
+prio:P1 #b60205
+sev:S4 #c5def5
+prio:P2 #fbca04
+prio:P3 #c5def5
+status:new #ededed
+ai-assisted #5319e7

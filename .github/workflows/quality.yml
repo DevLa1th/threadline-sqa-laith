@@ -1,0 +1,94 @@
+# Quality pipeline (IM4). Order follows the SQA plan: build -> tests + coverage -> SonarQube analysis -> gate check -> image scan.
+# Set-up A: SonarQube Community Build cannot analyse pull requests itself, so every run starts a throw-away SonarQube
+# container, applies the same profile and gate from quality/, and fails when the gate fails.
+name: quality
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    services:
+      sonarqube:
+        image: sonarqube:26.12.0.136340-community
+        ports: ["9000:9000"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history for SonarQube blame data
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build (install dependencies)
+        run: pip install -r backend/requirements-dev.txt
+      - name: Lint
+        working-directory: backend
+        run: ruff check . && ruff format --check .
+      - name: Type check
+        working-directory: backend
+        run: mypy --strict app
+      - name: Known vulnerabilities in Python dependencies
+        run: pip-audit -r backend/requirements.txt --strict
+      - name: Secrets in the code
+        run: docker run --rm -v "$PWD:/src" zricethezav/gitleaks:v8.30.1 dir /src --redact --no-banner --verbose
+      - name: Requirements and traceability checks
+        run: |
+          pip install -r tools/requirements.txt
+          python tools/req_lint.py
+          python tools/trace_check.py
+      - name: Unit tests with coverage (fails below 80 %)
+        working-directory: backend
+        run: pytest --cov --cov-report=xml:coverage.xml --cov-report=term --cov-fail-under=80
+      - name: Point coverage paths at the scanner container's folder
+        run: sed -i 's#<source>.*</source>#<source>/usr/src/backend/app</source>#' backend/coverage.xml
+      - name: Apply quality profile and gate to the throw-away SonarQube
+        env:
+          SONAR_ADMIN_PASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}-Pw! # meets SonarQube's password policy
+        run: |
+          token=$(python quality/sonar_bootstrap.py)
+          echo "::add-mask::$token"
+          echo "SONAR_TOKEN=$token" >> "$GITHUB_ENV"
+      - name: SonarQube analysis and quality gate check (fails the job when the gate fails)
+        run: >
+          docker run --rm --network host -e SONAR_TOKEN -e SONAR_HOST_URL=http://localhost:9000
+          -v "$PWD:/usr/src" sonarsource/sonar-scanner-cli:12.5.0.4351_8.5.0
+      - name: Save SonarQube gate result and measures
+        if: always() && env.SONAR_TOKEN != ''
+        run: python quality/export_measures.py sonar-measures.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sonar-measures
+          path: sonar-measures.json
+          if-no-files-found: ignore
+      - name: Build the application image
+        run: docker build -t threadline-api:${{ github.sha }} .
+      - name: Scan the image (fails on HIGH or CRITICAL that have a fix; unfixed ones are listed)
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0
+          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 threadline-api:${{ github.sha }}
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
+  pr-title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Conventional Commits title (squash-merge turns the title into the commit)
+        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

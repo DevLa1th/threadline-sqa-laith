@@ -1,0 +1,12 @@
+{
+  "name": "Threadline way",
+  "language": "py",
+  "copy_of": "Sonar way",
+  "_why": "Sonar way cannot be edited, so we copy it and change only these rules.",
+  "activate": [
+    {"rule": "python:S134", "why": "Control flow nested deeper than 3 levels is hard to read and test (QO6, analysability)"},
+    {"rule": "python:S138", "why": "Very long functions hide several responsibilities; keeps functions small and testable (QO6)"}
+  ],
+  "deactivate": [],
+  "_no_deactivation": "No Sonar way rule has given a false positive on our code yet; we deactivate a rule only with a recorded reason."
+}

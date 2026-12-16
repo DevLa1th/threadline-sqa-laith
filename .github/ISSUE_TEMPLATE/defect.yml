@@ -1,0 +1,30 @@
+name: Defect
+description: Something does not work as the requirements say
+title: "[Defect] "
+labels: ["type:defect", "status:new"]
+body:
+  - type: input
+    id: requirement
+    attributes: { label: Requirement or rule broken (FR/NFR/BR), placeholder: "FR5 / BR2" }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: Expected vs actual result }
+    validations: { required: true }
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - "S1 Critical: wrong money, lost order, security hole, system down"
+        - "S2 Major: a requirement fails, no workaround"
+        - "S3 Minor: a requirement fails, a workaround exists"
+        - "S4 Cosmetic: layout or text"
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version or commit }
