@@ -22,6 +22,11 @@ $body = @'
   "allow_deletions": false
 }
 '@
-$body | gh api -X PUT "repos/$Repo/branches/main/protection" --input -
-gh api -X PATCH "repos/$Repo" -f allow_squash_merge=true -f allow_merge_commit=false -f allow_rebase_merge=false -f delete_branch_on_merge=true | Out-Null
+# Windows PowerShell 5.1 mangles text piped to a program, so the JSON goes through a UTF-8 file (no BOM).
+$file = Join-Path ([IO.Path]::GetTempPath()) "protection.json"
+[IO.File]::WriteAllText($file, $body, (New-Object Text.UTF8Encoding $false))
+gh api -X PUT "repos/$Repo/branches/main/protection" --input $file | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "branch protection failed" }
+gh api -X PATCH "repos/$Repo" -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false -F delete_branch_on_merge=true | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "merge settings failed" }
 Write-Host "Labels and branch protection set on $Repo"
