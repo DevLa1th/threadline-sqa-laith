@@ -54,6 +54,8 @@ Table: Decisions and deviations
 | Run 3: image scan, 9 HIGH (glibc, OpenSSL, zstd) | All had fixed versions; the runtime stage now installs Debian security updates; the next scan passed |
 | Dependency review answered "Forbidden" | Turned on Dependabot alerts for the repository; the job then passed |
 | Branch protection call: "Problems parsing JSON" | Windows PowerShell 5.1 changes piped text; the script now sends the JSON as a UTF-8 file and stops on errors |
+| gitleaks: 3 findings | False positives: commit SHAs used as image tags in my saved Trivy output; listed by fingerprint in `.gitleaksignore`, so new findings still fail |
+| An inline comment became part of the Trivy command | YAML folded text keeps `#`; moved the note into the step name |
 | Docker Desktop needs WSL 2, which needs admin rights and a restart | Docker Desktop is installed; WSL and the local stack wait for the restart, so the CI runs carry the evidence for now |
 
 Table: Problems and solutions
@@ -80,10 +82,10 @@ CI, which gives a pull-request gate on the free Community Build; actions pinned 
 # Appendix A — Verification against the design
 
 | Objective / risk | Metric | Tool setting | Evidence |
-|-------------------|------------|-------------------------------------------------|-------------------|
-| QO6, RK9 | M9 | `--cov-fail-under=80`; gate `line_coverage < 80` fails; `req_lint` and `trace_check` fail on a requirement problem | Line coverage 100 %: [run 49743634447](https://github.com/DevLa1th/threadline-sqa-laith/actions/runs/49743634447); checks in run PROFILERUN |
+|-----------|--------|----------------------------------|------------------------------------------|
+| QO6, RK9 | M9 | `--cov-fail-under=80`; gate `line_coverage < 80` fails; `req_lint` and `trace_check` fail on a requirement problem | Line coverage 100 %: [run 49743634447](https://github.com/DevLa1th/threadline-sqa-laith/actions/runs/49743634447); line-coverage gate and all checks green in [run 49747156013](https://github.com/DevLa1th/threadline-sqa-laith/actions/runs/49747156013) |
 | QO6 | M10, M11 | Gate: maintainability worse than A, duplicated lines > 3 % fail | [PR #2](https://github.com/DevLa1th/threadline-sqa-laith/pull/2): `quality` check failed, duplicated lines 62.4 % ([run 49744355934](https://github.com/DevLa1th/threadline-sqa-laith/actions/runs/49744355934)), then passed after the fix, 0 % ([run 49744889844](https://github.com/DevLa1th/threadline-sqa-laith/actions/runs/49744889844)). **Not merged yet**: it needs Waleed's approval |
-| QO6 | M10 | Profile: S134, S138 active in our profile | PROFILEEVIDENCE |
+| QO6 | M10 | Profile: S134, S138 active in our profile | Run 49747156013: project uses "Threadline way"; S134 and S138 off in Sonar way, on in ours (`evidence/sonar-measures-run-49747156013.json`) |
 | QO4, RK4 | M6 | Trivy `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`; pip-audit; gitleaks; dependency review `fail-on-severity: high`; Dependabot | 9 HIGH failed [run 49743053821](https://github.com/DevLa1th/threadline-sqa-laith/actions/runs/49743053821), 0 in run 49743634447 (`evidence/trivy-*.txt`) |
 | QO4, QO6 | — | Gate: reliability and security rating A, 0 blocker and 0 high issues | OK in run 49743634447 (`evidence/sonar-measures-*.json`) |
 | QO7, RK5, RK6 | M12 | Branch protection: 1 approval, 3 required checks, no bypass, squash only; PR-title check | `evidence/github-settings.txt` (read back from GitHub); M12 NOT YET MEASURED (no merge yet) |
