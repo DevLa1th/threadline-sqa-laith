@@ -1,0 +1,5 @@
+# Triaged gitleaks findings (false positives). Each line is a fingerprint from the CI log.
+# The "key" is a git commit SHA used as the Docker image tag (threadline-api:<sha>) in saved Trivy output, not a secret.
+/src/docs/sqa/evidence/trivy-run-49743053821-before.txt:generic-api-key:7
+/src/docs/sqa/evidence/trivy-run-49743053821-before.txt:generic-api-key:44
+/src/docs/sqa/evidence/trivy-run-49743634447-after.txt:generic-api-key:8
