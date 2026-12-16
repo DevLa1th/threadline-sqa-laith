@@ -1,0 +1,16 @@
+name: Change request
+description: Ask to change a requirement, the design or the toolchain
+title: "[CR] "
+labels: ["type:change", "status:new"]
+body:
+  - type: textarea
+    id: change
+    attributes: { label: What should change }
+    validations: { required: true }
+  - type: textarea
+    id: reason
+    attributes: { label: Why (feedback, defect, risk) }
+    validations: { required: true }
+  - type: input
+    id: affected
+    attributes: { label: Affected IDs and files, placeholder: "QO6, quality/quality-gate.json" }
