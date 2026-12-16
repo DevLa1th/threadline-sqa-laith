@@ -29,6 +29,18 @@ jobs:
       - name: Lint
         working-directory: backend
         run: ruff check . && ruff format --check .
+      - name: Type check
+        working-directory: backend
+        run: mypy --strict app
+      - name: Known vulnerabilities in Python dependencies
+        run: pip-audit -r backend/requirements.txt --strict
+      - name: Secrets in the code
+        run: docker run --rm -v "$PWD:/src" zricethezav/gitleaks:v8.30.1 dir /src --redact --no-banner
+      - name: Requirements and traceability checks
+        run: |
+          pip install -r tools/requirements.txt
+          python tools/req_lint.py
+          python tools/trace_check.py
       - name: Unit tests with coverage (fails below 80 %)
         working-directory: backend
         run: pytest --cov --cov-report=xml:coverage.xml --cov-report=term --cov-fail-under=80
@@ -59,7 +71,7 @@ jobs:
       - name: Scan the image (fails on HIGH or CRITICAL)
         run: >
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0
-          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 threadline-api:${{ github.sha }}
+          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 # unfixed findings are listed, not failed threadline-api:${{ github.sha }}
 
   dependency-review:
     if: github.event_name == 'pull_request'

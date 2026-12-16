@@ -23,11 +23,30 @@ def get(path: str, params: dict[str, str]) -> dict:
         return json.load(resp)
 
 
+def profile_evidence() -> dict:
+    """For each rule we activate, show whether it is active in Sonar way and in our profile (proof the profile differs)."""
+    with open(os.path.join(os.path.dirname(__file__), "quality-profile.json"), encoding="utf-8") as f:
+        prof = json.load(f)
+    profiles = get("/api/qualityprofiles/search", {"language": prof["language"]})["profiles"]
+    keys = {p["name"]: p["key"] for p in profiles}
+    builtin = next(p["key"] for p in profiles if p.get("isBuiltIn") and p.get("isDefault"))
+    ours = keys[prof["name"]]
+
+    def active(rule: str, qprofile: str) -> bool:
+        found = get("/api/rules/search", {"rule_key": rule, "activation": "true", "qprofile": qprofile})
+        return found["total"] > 0
+
+    rules = {r["rule"]: {"in_sonar_way": active(r["rule"], builtin), "in_our_profile": active(r["rule"], ours)}
+             for r in prof["activate"] + prof["deactivate"]}
+    used = get("/api/qualityprofiles/search", {"project": "threadline", "language": prof["language"]})["profiles"]
+    return {"project_uses": [p["name"] for p in used], "rules": rules}
+
+
 def main() -> None:
     gate = get("/api/qualitygates/project_status", {"projectKey": "threadline"})["projectStatus"]
     measures = get("/api/measures/component", {"component": "threadline", "metricKeys": METRICS})["component"]["measures"]
     result = {"gate": gate["status"], "conditions": gate.get("conditions", []),
-              "measures": {m["metric"]: m.get("value") for m in measures}}
+              "measures": {m["metric"]: m.get("value") for m in measures}, "profile": profile_evidence()}
     with open(sys.argv[1], "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2)
     print(json.dumps(result, indent=2))

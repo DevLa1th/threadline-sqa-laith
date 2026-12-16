@@ -15,15 +15,4 @@ sev:S4 #c5def5
 prio:P2 #fbca04
 prio:P3 #c5def5
 status:new #ededed
-type:change #0e8a16
-type:defect #d73a4a
-type:feature #1d76db
 ai-assisted #5319e7
-sev:S1 #b60205
-sev:S2 #d93f0b
-sev:S3 #fbca04
-prio:P1 #b60205
-sev:S4 #c5def5
-prio:P2 #fbca04
-prio:P3 #c5def5
-status:new #ededed

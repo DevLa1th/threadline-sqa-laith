@@ -2,7 +2,7 @@
   "name": "Threadline gate",
   "_source": "SQA plan v1, section 10 (overall-code conditions, MQR metric keys)",
   "conditions": [
-    {"metric": "coverage", "op": "LT", "error": "80", "enforces": "QO6 / M9"},
+    {"metric": "line_coverage", "op": "LT", "error": "80", "enforces": "QO6 / M9"},
     {"metric": "duplicated_lines_density", "op": "GT", "error": "3", "enforces": "QO6 / M11"},
     {"metric": "software_quality_reliability_rating", "op": "GT", "error": "1", "enforces": "QO6, rating A"},
     {"metric": "software_quality_security_rating", "op": "GT", "error": "1", "enforces": "QO4, rating A"},

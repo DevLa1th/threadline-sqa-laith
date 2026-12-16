@@ -4,8 +4,9 @@
   "copy_of": "Sonar way",
   "_why": "Sonar way cannot be edited, so we copy it and change only these rules.",
   "activate": [
-    {"rule": "python:S1192", "why": "Repeated string literals: catches copy-paste of messages and keys (QO6, M11)"},
-    {"rule": "python:S1542", "why": "Function names in snake_case, as in our coding conventions (plan section 8)"}
+    {"rule": "python:S134", "why": "Control flow nested deeper than 3 levels is hard to read and test (QO6, analysability)"},
+    {"rule": "python:S138", "why": "Very long functions hide several responsibilities; keeps functions small and testable (QO6)"}
   ],
-  "deactivate": []
+  "deactivate": [],
+  "_no_deactivation": "No Sonar way rule has given a false positive on our code yet; we deactivate a rule only with a recorded reason."
 }
