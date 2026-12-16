@@ -68,10 +68,10 @@ jobs:
           if-no-files-found: ignore
       - name: Build the application image
         run: docker build -t threadline-api:${{ github.sha }} .
-      - name: Scan the image (fails on HIGH or CRITICAL)
+      - name: Scan the image (fails on HIGH or CRITICAL that have a fix; unfixed ones are listed)
         run: >
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0
-          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 # unfixed findings are listed, not failed threadline-api:${{ github.sha }}
+          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 threadline-api:${{ github.sha }}
 
   dependency-review:
     if: github.event_name == 'pull_request'
