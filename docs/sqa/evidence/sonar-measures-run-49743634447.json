@@ -1,0 +1,67 @@
+{
+  "gate": "OK",
+  "conditions": [
+    {
+      "status": "OK",
+      "metricKey": "coverage",
+      "comparator": "LT",
+      "errorThreshold": "80",
+      "actualValue": "100.0"
+    },
+    {
+      "status": "OK",
+      "metricKey": "duplicated_lines_density",
+      "comparator": "GT",
+      "errorThreshold": "3",
+      "actualValue": "0.0"
+    },
+    {
+      "status": "OK",
+      "metricKey": "software_quality_blocker_issues",
+      "comparator": "GT",
+      "errorThreshold": "0",
+      "actualValue": "0"
+    },
+    {
+      "status": "OK",
+      "metricKey": "software_quality_high_issues",
+      "comparator": "GT",
+      "errorThreshold": "0",
+      "actualValue": "0"
+    },
+    {
+      "status": "OK",
+      "metricKey": "software_quality_maintainability_rating",
+      "comparator": "GT",
+      "errorThreshold": "1",
+      "actualValue": "1"
+    },
+    {
+      "status": "OK",
+      "metricKey": "software_quality_reliability_rating",
+      "comparator": "GT",
+      "errorThreshold": "1",
+      "actualValue": "1"
+    },
+    {
+      "status": "OK",
+      "metricKey": "software_quality_security_rating",
+      "comparator": "GT",
+      "errorThreshold": "1",
+      "actualValue": "1"
+    }
+  ],
+  "measures": {
+    "coverage": "100.0",
+    "duplicated_lines_density": "0.0",
+    "software_quality_security_rating": "1.0",
+    "ncloc": "55",
+    "software_quality_blocker_issues": "0",
+    "software_quality_reliability_rating": "1.0",
+    "line_coverage": "100.0",
+    "security_hotspots": "0",
+    "software_quality_high_issues": "0",
+    "software_quality_maintainability_rating": "1.0",
+    "sqale_index": "0"
+  }
+}
