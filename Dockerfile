@@ -8,7 +8,10 @@ RUN /venv/bin/pip install --no-cache-dir -r requirements.txt
 
 # Stage 2 copies only the environment and the code: no pip cache, no build tools.
 FROM python:3.12-slim-trixie
-RUN useradd --create-home --uid 10001 app
+# Security updates for the Debian packages of the base image: the first Trivy scan found 9 HIGH findings
+# (glibc, OpenSSL, zstd) that already had fixed versions.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 app
 WORKDIR /app
 COPY --from=build /venv /venv
 COPY backend/app ./app
