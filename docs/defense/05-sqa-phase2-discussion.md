@@ -18,11 +18,14 @@ the base image, all with a fixed version. The worst: glibc CVE-2026-136270 (priv
 variable in AT_SECURE programs). Handled by `apt-get upgrade` in the runtime stage; the next scan passed. Saved in
 `docs/sqa/evidence/trivy-run-49743053821-before.txt`.
 
-**SonarQube (IM3).** Profile "Threadline way" = copy of Sonar way (which cannot be edited) + S1192 (repeated strings → duplication, QO6)
-+ S1542 (snake_case names, our convention). Gate: coverage < 80 → QO6/M9; duplicated lines > 3 % → M11; maintainability worse than A →
-M10; reliability and security worse than A, any blocker or high issue → QO4/QO6. New code = previous version (local instance).
+**SonarQube (IM3).** Profile "Threadline way" = copy of Sonar way (which cannot be edited) + S134 (nesting deeper than 3) and
+S138 (very long functions), both for QO6 analysability; the CI export proves they are off in Sonar way and on in ours. No rule
+deactivated: none gave a false positive yet. Gate: line coverage < 80 → QO6/M9 (changed from line+branch coverage by CR #3);
+duplicated lines > 3 % → M11; maintainability worse than A → M10; reliability and security worse than A, any blocker or high
+issue → QO4/QO6. New code = previous version, set on the local instance (not running yet).
 
-**Workflow (IM4).** checkout (full history for blame) → Python 3.12 → install → ruff → pytest with coverage (fails < 80 %) → fix coverage
+**Workflow (IM4).** checkout (full history for blame) → Python 3.12 → install → ruff → mypy --strict → pip-audit → gitleaks →
+req_lint + trace_check → pytest with coverage (fails < 80 %) → fix coverage
 paths for the scanner container → bootstrap applies profile and gate to a throw-away SonarQube → scanner with `sonar.qualitygate.wait=true`
 (fails when the gate fails) → docker build → Trivy (fails on fixable HIGH/CRITICAL). Separate jobs: dependency review, PR-title check.
 
