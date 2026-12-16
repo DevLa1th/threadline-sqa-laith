@@ -36,7 +36,7 @@ jobs:
         run: sed -i 's#<source>.*</source>#<source>/usr/src/backend/app</source>#' backend/coverage.xml
       - name: Apply quality profile and gate to the throw-away SonarQube
         env:
-          SONAR_ADMIN_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          SONAR_ADMIN_PASSWORD: Ci-${{ github.run_id }}-${{ github.run_attempt }}-Pw! # meets SonarQube's password policy
         run: |
           token=$(python quality/sonar_bootstrap.py)
           echo "::add-mask::$token"

@@ -1,7 +1,8 @@
 """Create the SonarQube project, quality profile and quality gate from the files in quality/ ("gate as code").
 
 Used in CI on a throw-away SonarQube container and on the local Compose instance. Standard library only.
-Env: SONAR_URL (default http://localhost:9000), SONAR_ADMIN_PASSWORD (new admin password), optional
+Env: SONAR_URL (default http://localhost:9000), SONAR_ADMIN_PASSWORD (new admin password; SonarQube requires
+at least 12 characters with upper and lower case, a digit and a special character), optional
 NEW_CODE=previous_version to set the new-code definition (local instance). Prints a scanner token on stdout.
 """
 
@@ -50,8 +51,12 @@ def main() -> None:
     pw = os.environ["SONAR_ADMIN_PASSWORD"]
     try:  # first start only: replace the default admin password
         call("/api/users/change_password", {"login": "admin", "previousPassword": "admin", "password": pw})
-    except SystemExit:
-        pass  # already changed on an earlier run
+    except SystemExit as first_error:
+        try:  # fine if an earlier run already set this password
+            call("/api/system/status", password=pw, get=True)
+            call("/api/projects/search", {"projects": PROJECT}, pw, get=True)
+        except SystemExit:
+            raise SystemExit(f"cannot log in as admin: {first_error}") from None
 
     if not call("/api/projects/search", {"projects": PROJECT}, pw, get=True)["components"]:
         call("/api/projects/create", {"project": PROJECT, "name": "Threadline"}, pw)
