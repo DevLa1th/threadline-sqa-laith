@@ -76,7 +76,12 @@ def main() -> None:
     by_name = {p["name"]: p["key"] for p in found}
     key = by_name.get(prof["name"])
     if key is None:
-        key = call("/api/qualityprofiles/copy", {"fromKey": by_name[prof["copy_of"]], "toName": prof["name"]}, pw)["key"]
+        # The built-in default profile ("Sonar way"); its display name can differ between SonarQube versions.
+        base = by_name.get(prof["copy_of"]) or next(
+            (p["key"] for p in found if p.get("isBuiltIn") and p.get("isDefault")), None)
+        if base is None:
+            raise SystemExit(f"no built-in {prof['language']} profile; found: {[p['name'] for p in found]}")
+        key = call("/api/qualityprofiles/copy", {"fromKey": base, "toName": prof["name"]}, pw)["key"]
     for r in prof["activate"]:
         call("/api/qualityprofiles/activate_rule", {"key": key, "rule": r["rule"]}, pw)
     for r in prof["deactivate"]:
